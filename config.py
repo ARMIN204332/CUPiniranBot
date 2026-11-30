@@ -1,7 +1,7 @@
 
 import os
 
-BOT_TOKEN = os.getenv("8723460977:AAF9KEHIjhKY3gWKz5eJ2RgV0L8SqZOmeic", "")
+BOT_TOKEN = os.getenv("8723460977:AAE0UFJPeTQ4gOjTY8psacy-iwSnLPKIQTg", "")
 
 ADMIN_IDS = [
     7433705943,
