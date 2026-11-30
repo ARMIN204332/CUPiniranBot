@@ -87,19 +87,25 @@ def toggle_registration():
 
 
 def save_winners(first, second):
+    if first == second:
+        raise ValueError("Winners must be different")
+
     with connect() as con:
         con.execute("DELETE FROM winners")
+
         for position, user_id in enumerate([first, second], 1):
             user = con.execute(
                 "SELECT name FROM users WHERE user_id=?",
                 (user_id,)
             ).fetchone()
 
-            if user:
-                con.execute(
-                    "INSERT INTO winners VALUES (?, ?, ?)",
-                    (position, user_id, user[0])
-                )
+            if not user:
+                raise ValueError("User not found")
+
+            con.execute(
+                "INSERT INTO winners VALUES (?, ?, ?)",
+                (position, user_id, user[0])
+            )
 
 
 def get_winners():
