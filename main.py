@@ -15,7 +15,7 @@ from telegram.ext import (
 
 logging.basicConfig(level=logging.INFO)
 
-def admin(uid):
+def is_admin(uid):
     return uid in config.ADMIN_IDS
 
 
@@ -38,7 +38,7 @@ def admin_keyboard():
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if admin(update.effective_user.id):
+    if is_admin(update.effective_user.id):
         await update.message.reply_text(
             "👑 پنل مدیریت",
             reply_markup=admin_keyboard()
@@ -85,13 +85,13 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "\n".join(f"{w[0]}. {w[2]}" for w in winners)
             )
 
-    elif not admin(uid):
+    elif not is_admin(uid):
         return
 
     elif data == "stats":
         await q.message.reply_text(
             f"تعداد شرکت‌کنندگان: {db.count_users()}\n"
-            f"ثبت‌نام: {'باز' if db.registration_open() else 'بسته'}"
+            f"وضعیت ثبت‌نام: {'باز' if db.registration_open() else 'بسته'}"
         )
 
     elif data == "users":
@@ -117,16 +117,12 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "choose":
         users = db.get_users()
         if len(users) < 2:
-            await q.message.reply_text("حداقل دو نفر لازم است.")
+            await q.message.reply_text("حداقل دو شرکت‌کننده لازم است.")
             return
 
         context.user_data["selected"] = []
-
         keyboard = [
-            [InlineKeyboardButton(
-                u[1][:50],
-                callback_data=f"pick:{u[0]}"
-            )]
+            [InlineKeyboardButton(u[1][:50], callback_data=f"pick:{u[0]}")]
             for u in users
         ]
 
@@ -139,12 +135,8 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         selected = context.user_data.get("selected", [])
         winner_id = int(data.split(":")[1])
 
-        if winner_id in selected:
-            await q.message.reply_text("این فرد قبلاً انتخاب شده.")
-            return
-
-        if not db.get_user(winner_id):
-            await q.message.reply_text("شرکت‌کننده معتبر نیست.")
+        if winner_id in selected or not db.get_user(winner_id):
+            await q.message.reply_text("انتخاب نامعتبر است.")
             return
 
         selected.append(winner_id)
@@ -153,10 +145,7 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if len(selected) == 1:
             users = db.get_users()
             keyboard = [
-                [InlineKeyboardButton(
-                    u[1][:50],
-                    callback_data=f"pick:{u[0]}"
-                )]
+                [InlineKeyboardButton(u[1][:50], callback_data=f"pick:{u[0]}")]
                 for u in users if u[0] != selected[0]
             ]
 
@@ -164,13 +153,13 @@ async def callbacks(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "نفر اول انتخاب شد. نفر دوم را انتخاب کن:",
                 reply_markup=InlineKeyboardMarkup(keyboard)
             )
-
         else:
             db.save_winners(selected[0], selected[1])
             context.user_data.pop("selected", None)
 
             await q.message.reply_text(
-                "هر دو برنده با موفقیت انتخاب شدند."
+                "✅ دو برنده با موفقیت انتخاب شدند.\n"
+                "برای اعلام آن‌ها از دکمه اعلام برندگان استفاده کن."
             )
 
     elif data == "announce":
@@ -232,7 +221,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if admin(update.effective_user.id):
+    if is_admin(update.effective_user.id):
         await update.message.reply_text(
             "پنل مدیریت:",
             reply_markup=admin_keyboard()
@@ -247,10 +236,7 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("admin", admin_command))
     app.add_handler(CallbackQueryHandler(callbacks))
-    app.add_handler(MessageHandler(
-        filters.TEXT & ~filters.COMMAND,
-        text_handler
-    ))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
 
     print("Lottery Bot Started")
     app.run_polling()
