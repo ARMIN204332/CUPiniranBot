@@ -1,5 +1,7 @@
-# CUPiniranBot
-BOT_TOKEN = "8723460977:AAF9KEHIjhKY3gWKz5eJ2RgV0L8SqZOmeic"
+
+import os
+
+BOT_TOKEN = os.getenv("8723460977:AAF9KEHIjhKY3gWKz5eJ2RgV0L8SqZOmeic", "")
 
 ADMIN_IDS = [
     7433705943,
